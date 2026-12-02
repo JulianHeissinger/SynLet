@@ -1,0 +1,52 @@
+@startuml synlet
+
+entity Organism {
+    * taxId
+    name
+}
+
+entity Gene {
+    * entrezId
+    taxId (FK)
+    omaId
+    officialSymbol
+    systematicName
+}
+
+entity Orthology {
+    * humanEntrezId (FK)
+    * modelEntrezId (FK)
+    relType
+    omaGroup
+}
+
+entity SynLet {
+    * biogridInteractionId
+    entrezIdA (FK)
+    entrezIdB (FK)
+    throughput
+    pubmedId
+}
+
+entity PredictedSynLet <<view>> {
+    * inputEntrezId (FK)
+    * synletEntrezId (FK)
+    * biogridInteractionId (FK)
+}
+
+note right of PredictedSynLet
+    input human gene
+    -> Orthology -> model gene
+    -> SynLet -> model partner
+    -> Orthology -> output human gene
+end note
+
+Organism "1" -- "0..*" Gene : has
+Gene "1" -- "0..*" Orthology : human gene
+Gene "1" -- "0..*" Orthology : model gene
+Gene "1" -- "0..*" SynLet : gene A
+Gene "1" -- "0..*" SynLet : gene B
+Gene "1" .. "0..*" PredictedSynLet : input gene
+Gene "1" .. "0..*" PredictedSynLet : synlet gene
+SynLet "1" .. "0..*" PredictedSynLet : derived from
+@enduml
