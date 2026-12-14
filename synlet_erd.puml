@@ -6,32 +6,55 @@ entity Organism {
 }
 
 entity Gene {
-    * entrezId
+    * geneId
     taxId (FK)
+}
+
+entity GeneId {
+    * geneId (FK)
+    entrezId
+    biogridId
     omaId
     officialSymbol
     systematicName
+    swissprotAcc
+    refseqAcc
+}
+
+entity EssentialGene {
+    * geneId (FK)
+    essentiality
+    dataSource
 }
 
 entity Orthology {
-    * humanEntrezId (FK)
-    * modelEntrezId (FK)
-    relType
+    * humanGeneId (FK)
+    * modelGeneId (FK)
     omaGroup
 }
 
 entity SynLet {
     * biogridInteractionId
-    entrezIdA (FK)
-    entrezIdB (FK)
+    geneIdA (FK)
+    geneIdB (FK)
     throughput
-    pubmedId
+    score
+    qualifications
+    sourceDatabase
+    relType
+    publicationId (FK)
+}
+
+entity Publication {
+    * publicationId
+    author
+    publicationSource
 }
 
 entity PredictedSynLet <<view>> {
-    * inputEntrezId (FK)
-    * synletEntrezId (FK)
-    * biogridInteractionId (FK)
+    * inputGeneId (FK)
+    * synletGeneId (FK)
+    score
 }
 
 note right of PredictedSynLet
@@ -39,14 +62,19 @@ note right of PredictedSynLet
     -> Orthology -> model gene
     -> SynLet -> model partner
     -> Orthology -> output human gene
+    score = number of supporting SynLet paths
+    genes with essentiality = 'Essential' are excluded
 end note
 
 Organism "1" -- "0..*" Gene : has
+Gene "1" -- "1" GeneId : identified by
+Gene "1" -- "0..1" EssentialGene : is
 Gene "1" -- "0..*" Orthology : human gene
 Gene "1" -- "0..*" Orthology : model gene
 Gene "1" -- "0..*" SynLet : gene A
 Gene "1" -- "0..*" SynLet : gene B
+Publication "1" -- "0..*" SynLet : reports
 Gene "1" .. "0..*" PredictedSynLet : input gene
 Gene "1" .. "0..*" PredictedSynLet : synlet gene
-SynLet "1" .. "0..*" PredictedSynLet : derived from
+SynLet "1..*" .. "0..*" PredictedSynLet : supports
 @enduml
