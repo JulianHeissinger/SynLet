@@ -1,16 +1,4 @@
 @startuml synlet
-' SynLet - Entity Relationship Diagram
-' Notation: crow's foot (IE).  *  = mandatory,  PK / FK as marked.
-
-hide circle
-skinparam linetype ortho
-skinparam shadowing false
-skinparam roundcorner 6
-skinparam class {
-    BackgroundColor White
-    BorderColor #4A6A8A
-    ArrowColor #4A6A8A
-}
 
 entity "Organism" as organism {
     * tax_id : NUMBER(10) <<PK>>
@@ -83,7 +71,7 @@ gene     ||--o{ alias       : "is also known as"
 gene     ||--o| ess         : "has"
 ess      ||--o{ essev       : "is supported by"
 pub      ||--o{ essev       : "supports"
-gene     ||--o{ oma         : "is represented by"
+gene     |o--o{ oma         : "is represented by"
 oma      ||--o{ orth        : "human side"
 oma      ||--o{ orth        : "model side"
 gene     ||--o{ sl          : "interactor A"
@@ -115,9 +103,10 @@ note as N_views
   directions (A-B and B-A).
 
   PredictedSynLetDetail
-  human gene --(Orthology)--> model gene
-  --(SynLetEvidence)--> model partner
-  --(Orthology)--> human partner
+  human gene
+  -> Orthology -> model gene
+  -> SynLetEvidence -> model partner
+  -> Orthology -> human partner
   One row = one supporting path.
 
   PredictedSynLet
