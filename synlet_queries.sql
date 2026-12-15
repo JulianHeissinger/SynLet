@@ -320,7 +320,8 @@ CREATE OR REPLACE PACKAGE BODY synlet_api AS
         IF REGEXP_LIKE(v_input, '^[0-9]+$') THEN
             SELECT gene_id INTO v_gene_id
               FROM Gene
-             WHERE entrez_id = TO_NUMBER(v_input);
+             WHERE entrez_id = TO_NUMBER(v_input)
+                AND tax_id = c_human;
         ELSE
             SELECT gene_id INTO v_gene_id
               FROM Gene
@@ -332,7 +333,7 @@ CREATE OR REPLACE PACKAGE BODY synlet_api AS
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20002,
-                'Unknown gene: ' || p_gene
+                'Unknown human gene: ' || p_gene
                 || '. Try the Entrez ID; most human genes carry no symbol.');
         WHEN TOO_MANY_ROWS THEN
             RAISE_APPLICATION_ERROR(-20003,

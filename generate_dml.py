@@ -188,7 +188,7 @@ def read_essentiality(model, path):
             model.essentiality.append((gene['gene_id'], r[1]))
             # The source stores the supporting PMIDs as a comma separated
             # list; they are resolved against the shared Publication table.
-            for ref in {p.strip() for p in r[2].split(',') if p.strip()}:
+            for ref in sorted({p.strip() for p in r[2].split(',') if p.strip()}):
                 pmid = ref.split(':')[1] if ':' in ref else ref
                 pub = model.publication(pmid)
                 model.ess_evidence.add((gene['gene_id'], pub['publication_id']))

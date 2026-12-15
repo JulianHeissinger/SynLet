@@ -2,7 +2,7 @@
 
 BEGIN
     FOR v IN (SELECT view_name FROM user_views
-               WHERE view_name IN ('PREDICTEDSYNLET', 'SYNLETUNDIRECTED')) LOOP
+               WHERE view_name IN ('PREDICTEDSYNLET', 'SYNLETUNDIRECTED', 'PREDICTEDSYNLETDETAIL')) LOOP
         EXECUTE IMMEDIATE 'DROP VIEW ' || v.view_name;
     END LOOP;
 
