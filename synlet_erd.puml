@@ -83,7 +83,7 @@ note bottom of sl
   One row = **one experimental finding**,
   not one gene pair. The same pair can be
   reported by several publications
-  (21 771 rows / 18 341 distinct pairs).
+  (20 077 rows / 16 818 distinct pairs).
   A finding must not link a gene to itself
   (gene_id_a != gene_id_b).
 end note
