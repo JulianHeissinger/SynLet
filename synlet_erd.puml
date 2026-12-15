@@ -60,7 +60,8 @@ entity "SynLetEvidence" as sl {
     * gene_id_a : NUMBER <<FK>>
     * gene_id_b : NUMBER <<FK>>
     * publication_id : NUMBER <<FK>>
-    throughput : VARCHAR2(50)
+    * high_throughput : CHAR(1)
+    * low_throughput : CHAR(1)
     score : NUMBER
     qualifications : VARCHAR2(1000)
     source_database : VARCHAR2(50)
