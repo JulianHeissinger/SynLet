@@ -1,6 +1,4 @@
 .DS_Store
-BIOGRID-*
-OMA-Pairs-*
 
 __pycache__/
 .idea/
