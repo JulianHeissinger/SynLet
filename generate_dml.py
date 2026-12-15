@@ -115,7 +115,7 @@ def read_synthetic_lethality(model, path):
 
             # A gene cannot be synthetically lethal with itself; these rows
             # describe two alleles of one gene and are rejected by
-            # SynLet_Diff_CK.
+            # ck_SynLet_Diff.
             if r[1] == r[2]:
                 model.stats['sl_self_interaction'] += 1
                 continue
