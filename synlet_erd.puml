@@ -1,80 +1,134 @@
 @startuml synlet
+' SynLet - Entity Relationship Diagram
+' Notation: crow's foot (IE).  *  = mandatory,  PK / FK as marked.
 
-entity Organism {
-    * taxId
-    name
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam class {
+    BackgroundColor White
+    BorderColor #4A6A8A
+    ArrowColor #4A6A8A
 }
 
-entity Gene {
-    * geneId
-    taxId (FK)
+entity "Organism" as organism {
+    * tax_id : NUMBER(10) <<PK>>
+    --
+    * name : VARCHAR2(100)
 }
 
-entity GeneId {
-    * geneId (FK)
-    entrezId
-    biogridId
-    omaId
-    officialSymbol
-    systematicName
-    swissprotAcc
-    refseqAcc
+entity "Gene" as gene {
+    * gene_id : NUMBER <<PK>>
+    --
+    * entrez_id : NUMBER(12) <<UQ>>
+    * tax_id : NUMBER(10) <<FK>>
+    biogrid_id : NUMBER(12) <<UQ>>
+    official_symbol : VARCHAR2(50)
+    systematic_name : VARCHAR2(50)
 }
 
-entity EssentialGene {
-    * geneId (FK)
-    essentiality
-    dataSource
+entity "GeneAlias" as alias {
+    * gene_id : NUMBER <<PK, FK>>
+    * alias_type : VARCHAR2(20) <<PK>>
+    * alias_value : VARCHAR2(130) <<PK>>
 }
 
-entity Orthology {
-    * humanGeneId (FK)
-    * modelGeneId (FK)
-    omaGroup
+entity "GeneEssentiality" as ess {
+    * gene_id : NUMBER <<PK, FK>>
+    --
+    * essentiality : VARCHAR2(20)
 }
 
-entity SynLet {
-    * biogridInteractionId
-    geneIdA (FK)
-    geneIdB (FK)
-    throughput
-    score
-    qualifications
-    sourceDatabase
-    relType
-    publicationId (FK)
+entity "EssentialityEvidence" as essev {
+    * gene_id : NUMBER <<PK, FK>>
+    * publication_id : NUMBER <<PK, FK>>
 }
 
-entity Publication {
-    * publicationId
-    author
-    publicationSource
+entity "Publication" as pub {
+    * publication_id : NUMBER <<PK>>
+    --
+    * pubmed_id : NUMBER(12) <<UQ>>
+    author : VARCHAR2(200)
 }
 
-entity PredictedSynLet <<view>> {
-    * inputGeneId (FK)
-    * synletGeneId (FK)
-    score
+entity "OmaProtein" as oma {
+    * oma_id : VARCHAR2(20) <<PK>>
+    --
+    gene_id : NUMBER <<FK>>
+    oma_group : NUMBER(10)
 }
 
-note right of PredictedSynLet
-    input human gene
-    -> Orthology -> model gene
-    -> SynLet -> model partner
-    -> Orthology -> output human gene
-    score = number of supporting SynLet paths
-    genes with essentiality = 'Essential' are excluded
+entity "Orthology" as orth {
+    * oma_id_human : VARCHAR2(20) <<PK, FK>>
+    * oma_id_model : VARCHAR2(20) <<PK, FK>>
+    --
+    * rel_type : VARCHAR2(5)
+}
+
+entity "SynLetEvidence" as sl {
+    * biogrid_interaction_id : NUMBER(12) <<PK>>
+    --
+    * gene_id_a : NUMBER <<FK>>
+    * gene_id_b : NUMBER <<FK>>
+    * publication_id : NUMBER <<FK>>
+    * high_throughput : CHAR(1)
+    * low_throughput : CHAR(1)
+    score : NUMBER
+    qualifications : VARCHAR2(1000)
+    source_database : VARCHAR2(50)
+}
+
+organism ||--o{ gene        : "classifies"
+gene     ||--o{ alias       : "is also known as"
+gene     ||--o| ess         : "has"
+ess      ||--o{ essev       : "is supported by"
+pub      ||--o{ essev       : "supports"
+gene     ||--o{ oma         : "is represented by"
+oma      ||--o{ orth        : "human side"
+oma      ||--o{ orth        : "model side"
+gene     ||--o{ sl          : "interactor A"
+gene     ||--o{ sl          : "interactor B"
+pub      ||--o{ sl          : "reports"
+
+note bottom of sl
+  One row = **one experimental finding**,
+  not one gene pair. The same pair can be
+  reported by several publications
+  (21 771 rows / 18 341 distinct pairs).
 end note
 
-Organism "1" -- "0..*" Gene : has
-Gene "1" -- "1" GeneId : identified by
-Gene "1" -- "0..1" EssentialGene : is
-Gene "1" -- "0..*" Orthology : human gene
-Gene "1" -- "0..*" Orthology : model gene
-Gene "1" -- "0..*" SynLet : gene A
-Gene "1" -- "0..*" SynLet : gene B
-Publication "1" -- "0..*" SynLet : reports
-Gene "1" .. "0..*" PredictedSynLet : input gene
-Gene "1" .. "0..*" PredictedSynLet : synlet gene
-SynLet "1..*" .. "0..*" PredictedSynLet : supports
+note bottom of oma
+  An Entrez gene may have several OMA
+  entries (213 cases), so oma_group
+  belongs here and not on Gene.
+  gene_id is NULL where OMA has no
+  Entrez mapping.
+end note
+
+note as N_view
+  **PredictedSynLet** (derived, not a table)
+
+  human gene --(Orthology)--> model gene
+  --(SynLetEvidence)--> model partner
+  --(Orthology)--> human partner
+
+  Essential genes are excluded;
+  evidence_count = number of supporting findings.
+end note
+
+note as N_assumptions
+  **Assumptions**
+  * Entrez Gene ID is the join key across
+    BioGRID, OMA and the essentiality data.
+  * Scope: Homo sapiens (9606), Mus musculus
+    (10090), Saccharomyces cerevisiae (559292).
+  * Experimental system is constant
+    ("Synthetic Lethality" / genetic) and
+    therefore not stored.
+  * Interactors of one finding may belong to
+    different organisms (14 rows), so no
+    same-organism constraint is imposed.
+end note
+
 @enduml
