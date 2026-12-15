@@ -23,7 +23,7 @@ entity "Gene" as gene {
     --
     * entrez_id : NUMBER(12) <<UQ>>
     * tax_id : NUMBER(10) <<FK>>
-    biogrid_id : NUMBER(12) <<UQ>>
+    biogrid_id : NUMBER(12)
     official_symbol : VARCHAR2(50)
     systematic_name : VARCHAR2(50)
 }
@@ -72,8 +72,7 @@ entity "SynLetEvidence" as sl {
     * gene_id_a : NUMBER <<FK>>
     * gene_id_b : NUMBER <<FK>>
     * publication_id : NUMBER <<FK>>
-    * high_throughput : CHAR(1)
-    * low_throughput : CHAR(1)
+    throughput : VARCHAR2(50)
     score : NUMBER
     qualifications : VARCHAR2(1000)
     source_database : VARCHAR2(50)
@@ -96,6 +95,8 @@ note bottom of sl
   not one gene pair. The same pair can be
   reported by several publications
   (21 771 rows / 18 341 distinct pairs).
+  A finding must not link a gene to itself
+  (gene_id_a != gene_id_b).
 end note
 
 note bottom of oma
@@ -106,15 +107,23 @@ note bottom of oma
   Entrez mapping.
 end note
 
-note as N_view
-  **PredictedSynLet** (derived, not a table)
+note as N_views
+  **Derived views, not tables**
 
+  SynLetUndirected
+  exposes every finding in both
+  directions (A-B and B-A).
+
+  PredictedSynLetDetail
   human gene --(Orthology)--> model gene
   --(SynLetEvidence)--> model partner
   --(Orthology)--> human partner
+  One row = one supporting path.
 
-  Essential genes are excluded;
-  evidence_count = number of supporting findings.
+  PredictedSynLet
+  One row per human gene pair, with
+  evidence_count and organism_count.
+  Essential genes are excluded.
 end note
 
 note as N_assumptions
@@ -126,6 +135,9 @@ note as N_assumptions
   * Experimental system is constant
     ("Synthetic Lethality" / genetic) and
     therefore not stored.
+  * In Orthology the first column holds the
+    human entry by convention; this cannot
+    be enforced and is handled on load.
   * Interactors of one finding may belong to
     different organisms (14 rows), so no
     same-organism constraint is imposed.
