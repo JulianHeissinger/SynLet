@@ -31,7 +31,7 @@ entity "Gene" as gene {
 entity "GeneAlias" as alias {
     * gene_id : NUMBER <<PK, FK>>
     * alias_type : VARCHAR2(20) <<PK>>
-    * alias_value : VARCHAR2(130) <<PK>>
+    * alias_value : VARCHAR2(150) <<PK>>
 }
 
 entity "GeneEssentiality" as ess {

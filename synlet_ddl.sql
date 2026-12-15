@@ -76,7 +76,7 @@ are only known for genes that appear in the BioGRID file.';
 CREATE TABLE GeneAlias (
     gene_id         NUMBER          NOT NULL,
     alias_type      VARCHAR2(20)    NOT NULL,
-    alias_value     VARCHAR2(130)   NOT NULL,
+    alias_value     VARCHAR2(150)   NOT NULL,
     CONSTRAINT GeneAlias_PK      PRIMARY KEY (gene_id, alias_type, alias_value),
     CONSTRAINT GeneAlias_Gene_FK FOREIGN KEY (gene_id)
         REFERENCES Gene (gene_id) ON DELETE CASCADE,
@@ -247,32 +247,57 @@ CREATE OR REPLACE VIEW SynLetUndirected AS
 
 
 -- ---------------------------------------------------------------------
--- PredictedSynLet
--- human gene -> OMA -> model gene -> synthetic lethal partner
---            -> OMA -> human gene
+-- PredictedSynLetDetail
+-- One row per supporting path:
+--   human gene -> OMA -> model gene -> synthetic lethal partner
+--              -> OMA -> human gene
 -- Genes called essential are excluded on both sides: an essential gene
 -- is lethal on its own and therefore useless as a selective target.
--- evidence_count = number of distinct findings supporting the prediction.
+-- Keeping the model organism visible allows the evidence to be traced
+-- back and broken down per organism.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE VIEW PredictedSynLet AS
-    SELECT human_in.gene_id        AS input_gene_id,
-           human_out.gene_id       AS synlet_gene_id,
-           COUNT(DISTINCT sl.biogrid_interaction_id) AS evidence_count
+CREATE OR REPLACE VIEW PredictedSynLetDetail AS
+    SELECT human_in.gene_id          AS input_gene_id,
+           human_out.gene_id         AS synlet_gene_id,
+           model_gene.tax_id         AS model_tax_id,
+           model_in.gene_id          AS model_gene_id,
+           model_out.gene_id         AS model_partner_gene_id,
+           sl.biogrid_interaction_id AS biogrid_interaction_id,
+           o_in.rel_type             AS rel_type_in,
+           o_out.rel_type            AS rel_type_out
       FROM Orthology        o_in
-      JOIN OmaProtein       human_in  ON human_in.oma_id  = o_in.oma_id_human
-      JOIN OmaProtein       model_in  ON model_in.oma_id  = o_in.oma_id_model
-      JOIN SynLetUndirected sl        ON sl.gene_id       = model_in.gene_id
-      JOIN OmaProtein       model_out ON model_out.gene_id = sl.partner_gene_id
-      JOIN Orthology        o_out     ON o_out.oma_id_model = model_out.oma_id
-      JOIN OmaProtein       human_out ON human_out.oma_id = o_out.oma_id_human
+      JOIN OmaProtein       human_in  ON human_in.oma_id     = o_in.oma_id_human
+      JOIN OmaProtein       model_in  ON model_in.oma_id     = o_in.oma_id_model
+      JOIN Gene             model_gene ON model_gene.gene_id = model_in.gene_id
+      JOIN SynLetUndirected sl        ON sl.gene_id          = model_in.gene_id
+      JOIN OmaProtein       model_out ON model_out.gene_id   = sl.partner_gene_id
+      JOIN Orthology        o_out     ON o_out.oma_id_model  = model_out.oma_id
+      JOIN OmaProtein       human_out ON human_out.oma_id    = o_out.oma_id_human
      WHERE human_in.gene_id != human_out.gene_id
        AND NOT EXISTS (SELECT 1 FROM GeneEssentiality e
                         WHERE e.gene_id = human_in.gene_id
                           AND e.essentiality = 'Essential')
        AND NOT EXISTS (SELECT 1 FROM GeneEssentiality e
                         WHERE e.gene_id = human_out.gene_id
-                          AND e.essentiality = 'Essential')
-     GROUP BY human_in.gene_id, human_out.gene_id;
+                          AND e.essentiality = 'Essential');
+
+COMMENT ON TABLE PredictedSynLetDetail IS
+    'One row per supporting path of a prediction, including the model
+organism the evidence comes from.';
+
+
+-- ---------------------------------------------------------------------
+-- PredictedSynLet
+-- The predictions themselves: one row per human gene pair.
+-- evidence_count = number of distinct findings supporting the pair.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE VIEW PredictedSynLet AS
+    SELECT input_gene_id,
+           synlet_gene_id,
+           COUNT(DISTINCT biogrid_interaction_id) AS evidence_count,
+           COUNT(DISTINCT model_tax_id)           AS organism_count
+      FROM PredictedSynLetDetail
+     GROUP BY input_gene_id, synlet_gene_id;
 
 COMMENT ON TABLE PredictedSynLet IS
     'Predicted human synthetic lethal pairs, derived from model organism
